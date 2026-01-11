@@ -2,26 +2,26 @@ import { z } from 'zod';
 
 export const rankEstimatorSchema = z
   .object({
-    maxScore: z.coerce.number().positive('Max score must be positive'),
-    averageScore: z.coerce.number().positive('Average score must be positive'),
-    totalStudents: z.coerce.number().int().positive('Total students must be a positive integer'),
-    highestScore: z.coerce.number().positive('Highest score must be positive'),
-    myScore: z.coerce.number().positive('Your score must be positive'),
+    maxScore: z.coerce.number().positive('满分必须是正数'),
+    averageScore: z.coerce.number().positive('平均分必须是正数'),
+    totalStudents: z.coerce.number().int().positive('学生总数必须是正整数'),
+    highestScore: z.coerce.number().positive('最高分必须是正数'),
+    myScore: z.coerce.number().positive('您的分数必须是正数'),
     distribution: z.enum(['normal', 'skewed', 'extreme']),
     useCalibration: z.boolean(),
     knownScore: z.coerce.number().optional(),
     knownRank: z.coerce.number().int().optional(),
   })
   .refine((data) => data.highestScore <= data.maxScore, {
-    message: 'Highest score cannot exceed max score',
+    message: '最高分不能超过满分',
     path: ['highestScore'],
   })
   .refine((data) => data.averageScore <= data.maxScore, {
-    message: 'Average score cannot exceed max score',
+    message: '平均分不能超过满分',
     path: ['averageScore'],
   })
     .refine((data) => data.myScore <= data.maxScore, {
-    message: 'Your score cannot exceed max score',
+    message: '您的分数不能超过满分',
     path: ['myScore'],
   })
   .refine((data) => {
@@ -30,7 +30,7 @@ export const rankEstimatorSchema = z
     }
     return true;
   }, {
-    message: 'Known score and rank are required for calibration',
+    message: '校准需要已知分数和排名',
     path: ['knownScore'], 
   })
    .refine((data) => {
@@ -39,7 +39,7 @@ export const rankEstimatorSchema = z
     }
     return true;
   }, {
-    message: 'Known score cannot exceed max score',
+    message: '已知分数不能超过满分',
     path: ['knownScore'],
   });
 

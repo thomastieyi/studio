@@ -4,8 +4,6 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
-  BrainCircuit,
-  HelpCircle,
   Loader2,
   TrendingUp,
   BarChart,
@@ -25,7 +23,6 @@ import {
 } from "recharts";
 
 import { rankEstimatorSchema, type RankEstimatorValues, type EstimationResult, type DistributionType } from "@/types";
-import { getAiSuggestion } from "@/app/actions";
 import { calculateRank } from "@/lib/rank-estimator";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -35,22 +32,16 @@ import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Tooltip as UiTooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { type SuggestOptimalDistributionOutput } from "@/ai/flows/suggest-optimal-distribution";
 
 const distributionOptions: { value: DistributionType; label: string; icon: React.ReactNode, description: string }[] = [
-  { value: "normal", label: "Normal", icon: <BarChart className="mr-2 h-5 w-5" />, description: "Assumes scores are symmetrically centered around the average. Best for standard exams." },
-  { value: "skewed", label: "Skewed Normal", icon: <TrendingUp className="mr-2 h-5 w-5" />, description: "For when scores cluster at the high or low end. Good for very easy or very hard exams." },
-  { value: "extreme", label: "Extreme Value", icon: <FlaskConical className="mr-2 h-5 w-5" />, description: "Use if many scores are outliers or the highest score is far from the average." },
+  { value: "normal", label: "正态分布", icon: <BarChart className="mr-2 h-5 w-5" />, description: "假设分数对称地集中在平均分周围。最适合标准考试。" },
+  { value: "skewed", label: "偏态正态分布", icon: <TrendingUp className="mr-2 h-5 w-5" />, description: "适用于分数聚集在高端或低端的情况。适合非常容易或非常难的考试。" },
+  { value: "extreme", label: "极值分布", icon: <FlaskConical className="mr-2 h-5 w-5" />, description: "如果许多分数是异常值或最高分远高于平均分，请使用此选项。" },
 ];
 
 export function RankEstimator() {
   const [estimationResult, setEstimationResult] = useState<EstimationResult | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [aiSuggestion, setAiSuggestion] = useState<SuggestOptimalDistributionOutput | null>(null);
-  const [aiError, setAiError] = useState<string | null>(null);
-  const [isLoadingAi, setIsLoadingAi] = useState(false);
 
   const form = useForm<RankEstimatorValues>({
     resolver: zodResolver(rankEstimatorSchema),
@@ -66,38 +57,6 @@ export function RankEstimator() {
   });
 
   const watchUseCalibration = form.watch("useCalibration");
-
-  async function handleAiSuggestion() {
-    setIsLoadingAi(true);
-    setAiError(null);
-    setAiSuggestion(null);
-    const values = form.getValues();
-    const validation = rankEstimatorSchema.safeParse(values);
-    if (!validation.success) {
-        form.trigger();
-        setAiError("Please fix the errors in the form before getting a suggestion.");
-        setIsLoadingAi(false);
-        return;
-    }
-    
-    const { data, error } = await getAiSuggestion({
-        maxScore: values.maxScore,
-        averageScore: values.averageScore,
-        totalStudents: values.totalStudents,
-        highestScore: values.highestScore,
-        myScore: values.myScore,
-    });
-    
-    if (data) {
-        setAiSuggestion(data);
-        const suggested = data.suggestedDistribution.toLowerCase().includes('skewed') ? 'skewed' : data.suggestedDistribution.toLowerCase().includes('extreme') ? 'extreme' : 'normal';
-        form.setValue("distribution", suggested as DistributionType);
-    }
-    if (error) {
-        setAiError(error);
-    }
-    setIsLoadingAi(false);
-  }
 
   function onSubmit(values: RankEstimatorValues) {
     setIsSubmitting(true);
@@ -115,9 +74,9 @@ export function RankEstimator() {
   return (
     <Card className="w-full shadow-xl">
       <CardHeader>
-        <CardTitle className="text-2xl">Enter Exam Data</CardTitle>
+        <CardTitle className="text-2xl">输入考试数据</CardTitle>
         <CardDescription>
-          Provide the details of your exam to estimate your rank.
+          提供您考试的详细信息以估算您的排名。
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -126,36 +85,36 @@ export function RankEstimator() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <FormField control={form.control} name="myScore" render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Your Score</FormLabel>
-                  <FormControl><Input type="number" placeholder="e.g., 125" {...field} /></FormControl>
+                  <FormLabel>您的分数</FormLabel>
+                  <FormControl><Input type="number" placeholder="例如, 125" {...field} /></FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
               <FormField control={form.control} name="averageScore" render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Average Score</FormLabel>
-                  <FormControl><Input type="number" placeholder="e.g., 105" {...field} /></FormControl>
+                  <FormLabel>平均分</FormLabel>
+                  <FormControl><Input type="number" placeholder="例如, 105" {...field} /></FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
               <FormField control={form.control} name="highestScore" render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Highest Score</FormLabel>
-                  <FormControl><Input type="number" placeholder="e.g., 148" {...field} /></FormControl>
+                  <FormLabel>最高分</FormLabel>
+                  <FormControl><Input type="number" placeholder="例如, 148" {...field} /></FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
               <FormField control={form.control} name="totalStudents" render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Total Students</FormLabel>
-                  <FormControl><Input type="number" placeholder="e.g., 500" {...field} /></FormControl>
+                  <FormLabel>学生总数</FormLabel>
+                  <FormControl><Input type="number" placeholder="例如, 500" {...field} /></FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
               <FormField control={form.control} name="maxScore" render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Max Possible Score</FormLabel>
-                  <FormControl><Input type="number" placeholder="e.g., 150" {...field} /></FormControl>
+                  <FormLabel>满分</FormLabel>
+                  <FormControl><Input type="number" placeholder="例如, 150" {...field} /></FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
@@ -164,16 +123,7 @@ export function RankEstimator() {
             <Separator />
             
             <div>
-              <h3 className="text-lg font-medium mb-4">Distribution Model</h3>
-              <div className="space-y-4">
-                <Button type="button" onClick={handleAiSuggestion} disabled={isLoadingAi}>
-                    {isLoadingAi ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <BrainCircuit className="mr-2 h-4 w-4" />}
-                    Get AI Suggestion
-                </Button>
-                {isLoadingAi && <p className="text-sm text-muted-foreground">Analyzing data...</p>}
-                {aiError && <Alert variant="destructive" className="mt-4"><AlertTitle>Error</AlertTitle><AlertDescription>{aiError}</AlertDescription></Alert>}
-                {aiSuggestion && <Alert className="mt-4 bg-secondary/50"><BrainCircuit className="h-4 w-4" /><AlertTitle>AI Suggestion: {aiSuggestion.suggestedDistribution}</AlertTitle><AlertDescription>{aiSuggestion.reasoning}</AlertDescription></Alert>}
-              </div>
+              <h3 className="text-lg font-medium mb-4">分布模型</h3>
               <FormField control={form.control} name="distribution" render={({ field }) => (
                   <FormItem className="mt-4">
                   <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -200,8 +150,8 @@ export function RankEstimator() {
             <FormField control={form.control} name="useCalibration" render={({ field }) => (
                 <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4 shadow-sm">
                 <div className="space-y-0.5">
-                    <FormLabel className="text-base flex items-center"><Target className="mr-2 h-5 w-5" />Calibration Tool</FormLabel>
-                    <FormDescription>Refine the estimation by providing a known score and rank.</FormDescription>
+                    <FormLabel className="text-base flex items-center"><Target className="mr-2 h-5 w-5" />校准工具</FormLabel>
+                    <FormDescription>通过提供已知分数和排名来优化估算。</FormDescription>
                 </div>
                 <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
                 </FormItem>
@@ -211,15 +161,15 @@ export function RankEstimator() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-4 border rounded-lg">
                 <FormField control={form.control} name="knownScore" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Known Score</FormLabel>
-                    <FormControl><Input type="number" placeholder="e.g., 130" {...field} /></FormControl>
+                    <FormLabel>已知分数</FormLabel>
+                    <FormControl><Input type="number" placeholder="例如, 130" {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
                 <FormField control={form.control} name="knownRank" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Approximate Rank for Known Score</FormLabel>
-                    <FormControl><Input type="number" placeholder="e.g., 40" {...field} /></FormControl>
+                    <FormLabel>已知分数的近似排名</FormLabel>
+                    <FormControl><Input type="number" placeholder="例如, 40" {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
@@ -229,7 +179,7 @@ export function RankEstimator() {
             <CardFooter className="px-0">
                 <Button type="submit" size="lg" className="w-full md:w-auto" disabled={isSubmitting}>
                     {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                    Estimate My Rank
+                    估算我的排名
                 </Button>
             </CardFooter>
           </form>
@@ -238,21 +188,21 @@ export function RankEstimator() {
         {estimationResult && (
           <div className="mt-12">
             <Separator className="my-8"/>
-            <h2 className="text-3xl font-bold text-center mb-6">Your Estimated Rank</h2>
+            <h2 className="text-3xl font-bold text-center mb-6">您的估算排名</h2>
             <div className="flex flex-col items-center text-center">
               <div className="text-7xl font-bold text-primary">{estimationResult.rank}</div>
-              <div className="text-lg text-muted-foreground">out of {form.getValues().totalStudents} students</div>
+              <div className="text-lg text-muted-foreground">共 {form.getValues().totalStudents} 名学生</div>
               <p className="text-accent-foreground bg-accent/30 rounded-md px-4 py-2 mt-4">
-                Confidence Interval: You are likely ranked between <strong>{estimationResult.confidenceInterval[0]}</strong> and <strong>{estimationResult.confidenceInterval[1]}</strong>.
+                置信区间: 您的排名可能在 <strong>{estimationResult.confidenceInterval[0]}</strong> 和 <strong>{estimationResult.confidenceInterval[1]}</strong> 之间。
               </p>
             </div>
             <div className="mt-10 h-[400px] w-full">
-              <h3 className="text-xl font-semibold text-center mb-4">Estimated Score Distribution</h3>
+              <h3 className="text-xl font-semibold text-center mb-4">估算分数分布</h3>
               <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={estimationResult.distributionData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
                     <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="score" name="Score" unit="" />
-                    <YAxis name="Density" tickFormatter={(value) => value.toExponential(1)} />
+                    <XAxis dataKey="score" name="分数" unit="" />
+                    <YAxis name="密度" tickFormatter={(value) => value.toExponential(1)} />
                     <Tooltip
                         contentStyle={{
                             background: "hsl(var(--background))",
@@ -267,8 +217,8 @@ export function RankEstimator() {
                         </linearGradient>
                     </defs>
                     <Area type="monotone" dataKey="density" stroke="hsl(var(--primary))" fill="url(#splitColor)" />
-                    <ReferenceLine x={form.getValues().myScore} stroke="hsl(var(--destructive))" strokeWidth={2} label={{ value: `Your Score: ${form.getValues().myScore}`, position: 'insideBottomRight', fill: "hsl(var(--destructive))" }} />
-                    <ReferenceLine x={form.getValues().averageScore} stroke="hsl(var(--foreground))" strokeDasharray="3 3" label={{ value: 'Average', position: 'top' }} />
+                    <ReferenceLine x={form.getValues().myScore} stroke="hsl(var(--destructive))" strokeWidth={2} label={{ value: `您的分数: ${form.getValues().myScore}`, position: 'insideBottomRight', fill: "hsl(var(--destructive))" }} />
+                    <ReferenceLine x={form.getValues().averageScore} stroke="hsl(var(--foreground))" strokeDasharray="3 3" label={{ value: '平均分', position: 'top' }} />
                   </AreaChart>
               </ResponsiveContainer>
             </div>
